@@ -1,5 +1,14 @@
 # SortSnap
 
+**Live web app:** https://sortsnap-app.streamlit.app
+
+To run the Streamlit web app locally:
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
 ## Dataset Split, Label Mapping, and Preprocessing
 
 This part covers the groundwork the rest of the pipeline depends on:

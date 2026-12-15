@@ -357,14 +357,10 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink) !important
   display: flex; flex-direction: column; gap: 14px;
   padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: rgba(252, 251, 247, 0.72);
 }
-.ss-tips { list-style: none; margin: 0 0 10px; padding: 0; }
+.ss-tips { list-style: none; margin: 0; padding: 0; }
 .ss-tips li { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.ss-tips li:last-child { border-bottom: 0; padding-bottom: 0; }
 .ss-tips li span { font-family: var(--mono); font-size: 11px; color: var(--muted); padding-top: 2px; }
-.ss-spec { margin: 0; }
-.ss-spec > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
-.ss-spec dt { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); }
-.ss-spec dd { margin: 0; font-size: 13.5px; text-align: right; }
-.ss-panel-art { margin: 8px 0 0 !important; background: none !important; padding: 0 !important; font-family: var(--mono) !important; font-size: 11px !important; line-height: 1.15 !important; color: var(--muted); }
 
 /* Example suggestions */
 .ss-examples-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 34px 0 2px; }

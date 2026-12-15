@@ -441,10 +441,8 @@ def render_result(r: clf.ScanResult, image: clf.LoadedImage) -> None:
 
 
 def side_panel() -> None:
-    m = reference_metrics()
-    acc = f"{m['accuracy'] * 100:.1f}%" if "accuracy" in m else "n/a"
     st.html(
-        f"""<aside class="ss-panel">
+        """<aside class="ss-panel">
   <span class="ss-kicker">For a clean scan</span>
   <ol class="ss-tips">
     <li><span>01</span>One item per photo</li>
@@ -452,17 +450,6 @@ def side_panel() -> None:
     <li><span>03</span>Centre it, fill most of the frame</li>
     <li><span>04</span>Soft light, no harsh shadow</li>
   </ol>
-  <span class="ss-kicker">Model</span>
-  <dl class="ss-spec">
-    <div><dt>Type</dt><dd>Shape-based CV</dd></div>
-    <div><dt>Labels</dt><dd>Recyclable · General</dd></div>
-    <div><dt>Accuracy</dt><dd>{acc}</dd></div>
-  </dl>
-  <pre class="ss-panel-art" aria-hidden="true">+--[ roi ]--+
-|  .-.      |
-|  | |   +  |
-|  '-'      |
-+-----------+</pre>
 </aside>"""
     )
 

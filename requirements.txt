@@ -1,7 +1,7 @@
-opencv-python
+opencv-python-headless
 numpy
 pandas
 scikit-learn
 matplotlib
 streamlit>=1.50
-pillow
+pillow>=10.1

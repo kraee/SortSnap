@@ -6,3 +6,4 @@ contact_sheet.jpg
 __pycache__/
 .DS_Store
 .vscode/
+.venv/

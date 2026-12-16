@@ -129,7 +129,29 @@ def render_nav() -> None:
     <a href="#ss-about">About</a>
     <a class="ss-btn ss-btn--dark" href="#ss-scan">Start scanning <span aria-hidden="true">→</span></a>
   </div>
-</nav>"""
+</nav>
+<script>
+(function () {
+  if (window.__ssNavBound) return;
+  window.__ssNavBound = true;
+  document.addEventListener("click", function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="#ss-"]') : null;
+    if (!link) return;
+    var id = link.getAttribute("href").slice(1);
+    if (!id) return;
+    e.preventDefault();
+    var main = document.querySelector('[data-testid="stMain"]');
+    if (id === "ss-home") {
+      if (main) main.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    var target = document.getElementById(id);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, true);
+})();
+</script>""",
+        unsafe_allow_javascript=True,
     )
 
 
@@ -193,47 +215,14 @@ def render_how() -> None:
 </article>"""
         for n, name, text, drawing in steps
     )
-
-    timing = reference_metrics().get("timing", {})
-
-    def ms(key):
-        return f"{timing[key]:.2f} ms" if key in timing else ""
-
-    stages = [
-        ("Input", "your photo", ""),
-        ("Preprocess", "resize · gray · blur · CLAHE", ms("1_preprocess")),
-        ("Edges", "Canny + closing", ms("2_edges")),
-        ("Contour", "pick the main item", ms("3_contour")),
-        ("Features", "4 shape measures", ""),
-        ("Rules", "bottle / can profiles", ms("4_features+classify")),
-        ("Label", "recyclable · general", ""),
-    ]
-    strip = "".join(
-        f'<li><span class="ss-stage">{a}</span><span class="ss-stage-sub">{b}</span>'
-        f'{f"<span class=ss-stage-ms>{c}</span>" if c else ""}</li>'
-        for a, b, c in stages
-    )
-    st.html(
-        f"""<div class="ss-steps">{cards}</div>
-<div class="ss-pipeline" aria-label="Model pipeline">
-  <div class="ss-pipeline-head"><span>Under the hood</span><span>mean time per stage, measured on the test set</span></div>
-  <ol>{strip}</ol>
-</div>"""
-    )
+    st.html(f'<div class="ss-steps">{cards}</div>')
 
 
 def render_about() -> None:
     section_head("04", "About", "Sorting waste shouldn't be complicated.", anchor="ss-about")
-    m = reference_metrics()
-    acc = f"{m['accuracy'] * 100:.1f}%" if "accuracy" in m else "n/a"
-    n = f"{m['n']:,}" if "n" in m else "n/a"
-    speed = f"≈ {m['avg_ms']:.1f} ms" if "avg_ms" in m else "n/a"
     legend = "".join(
         f'<li style="--c:var(--{k})"><span class="ss-swatch"></span>{v}</li>' for k, v in MATERIAL_NAMES.items()
     )
-    bag = ascii_motif("Black garbage bag isolated on transparent or white background, png Stock Illustration | Adobe Stock.jpg", 16)
-    bag_html = (f'<figure class="ss-about-art" style="--c:var(--general)" aria-hidden="true"><pre>{bag}</pre>'
-                f"<figcaption>obj.05 — general</figcaption></figure>") if bag else ""
     st.html(
         f"""
 <div class="ss-about">
@@ -242,21 +231,10 @@ def render_about() -> None:
     <p class="ss-body">The current model is a transparent, rule-based shape classifier. It finds the main object's outline, measures its geometry, and checks it against bottle and can profiles tuned on the Kaggle <em>Garbage Classification</em> dataset. Rigid containers (plastic, metal, glass) are labelled <strong>recyclable</strong>. Everything else, including paper and cardboard, is labelled <strong>general</strong>.</p>
     <ul class="ss-legend" aria-label="Material colour key">{legend}</ul>
   </div>
-  <aside class="ss-facts" aria-label="Model facts">
-    {bag_html}
-    <dl>
-      <div><dt>Method</dt><dd>Canny edges, contour, 4 shape features, rules</dd></div>
-      <div><dt>Output</dt><dd>Recyclable / General</dd></div>
-      <div><dt>Test accuracy</dt><dd>{acc} <small>n = {n} held-out photos</small></dd></div>
-      <div><dt>Speed</dt><dd>{speed} <small>per image</small></dd></div>
-      <div><dt>Known limits</dt><dd>Clear plastic, busy backgrounds, several items in one photo</dd></div>
-    </dl>
-  </aside>
 </div>
 <footer class="ss-footer">
   <span class="ss-brand ss-brand--sm"><span class="ss-mark" aria-hidden="true"></span>SortSnap</span>
   <span>Snap it. Sort it. Make a difference.</span>
-  <span>Python · Streamlit · OpenCV</span>
 </footer>"""
     )
 
@@ -389,38 +367,6 @@ def result_card(r: clf.ScanResult) -> str:
 </article>"""
 
 
-def decision_trace_html(r: clf.ScanResult) -> str:
-    rows = clf.decision_trace(r.features)
-    if not rows:
-        return ""
-
-    def cell(ok, rule, active):
-        mark = "✓" if ok else "×"
-        cls = "ok" if ok else "no"
-        return f'<td class="{cls}{" active" if active else ""}"><span class="ss-mark-ok">{mark}</span>{rule}</td>'
-
-    body = "".join(
-        f"""<tr><th scope="row">{row['label']}<small>{row['hint']}</small></th>
-<td class="ss-val">{row['value']:.2f}</td>
-{cell(row['can_ok'], row['can_rule'], r.profile == 'can')}
-{cell(row['bottle_ok'], row['bottle_rule'], r.profile == 'bottle')}</tr>"""
-        for row in rows
-    )
-    verdict = {
-        "can": "Every can rule passed, so the label is recyclable.",
-        "bottle": "Every bottle rule passed (can rules are checked first), so the label is recyclable.",
-    }.get(r.profile, "Neither profile passed every rule, so the label is general.")
-    return f"""
-<div class="ss-trace">
-  <div class="ss-trace-head"><span class="ss-kicker">Decision trace</span><span class="ss-mono">thresholds from config.py</span></div>
-  <div class="ss-table-wrap"><table>
-    <thead><tr><th scope="col">Feature</th><th scope="col">Measured</th><th scope="col">Can profile</th><th scope="col">Bottle profile</th></tr></thead>
-    <tbody>{body}</tbody>
-  </table></div>
-  <p class="ss-trace-verdict">{verdict}</p>
-</div>"""
-
-
 def render_result(r: clf.ScanResult, image: clf.LoadedImage) -> None:
     left, right = st.columns([1.1, 1], gap="large")
     with left:
@@ -437,7 +383,6 @@ def render_result(r: clf.ScanResult, image: clf.LoadedImage) -> None:
         st.html(result_card(r))
         st.button("Scan another item", type="primary", key="ss_again", width="stretch",
                   on_click=reset_scan, icon=":material/restart_alt:")
-    st.html(decision_trace_html(r))
 
 
 def side_panel() -> None:
